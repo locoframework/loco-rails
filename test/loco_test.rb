@@ -7,6 +7,25 @@ class LocoTest < TCWithMocks
     assert_kind_of Module, Loco
   end
 
+  describe 'connections' do
+    include WsHelpers
+
+    it 'groups live connection UUIDs by resource, skipping expired ones' do
+      setup_connections
+      Loco::WsConnectionStorage.instance.del('UUID#2')
+      assert_equal(
+        {
+          "admin/support_member:#{admin_support_members(:one).id}" => ['UUID#3', 'UUID#3.1'],
+          "admin/support_member:#{admin_support_members(:two).id}" => ['UUID#4'],
+          'comment:980190961' => ['UUID#5'],
+          'random-token' => ['UUID#6'],
+          "user:#{users(:zbig).id}" => ['UUID#1']
+        },
+        Loco.connections
+      )
+    end
+  end
+
   # `event`, `type` and `idempotency_key` are lifted out of the payload,
   # the rest travels under `payload`
   describe 'emit — the shape of the emitted data' do # rubocop:disable Metrics/BlockLength

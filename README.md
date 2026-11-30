@@ -352,6 +352,18 @@ Note: `members` performs DB queries to fetch full objects.
 `members(shallow: true)` skips them: it builds unsaved instances with only `id` set, and includes records that no longer exist (where `members` gives `nil`).
 Use `raw_members` for the lightweight `"{class}:{id}"` form stored in Redis.
 
+## 🔌 Live connections
+
+To see who's connected right now, e.g. from the Rails console:
+
+```ruby
+Loco.connections
+# => { "admin:1" => ["9f2c…"], "user:1" => ["3b7e…", "c41a…"] }
+```
+
+Keys are the signed-in resources (`"{class}:{id}"`, or a token), values are the UUIDs of their live connections (one per browser tab).
+Connections whose ping expired are left out.
+
 ## 🛰 Receiving messages from the front-end
 
 Messages sent from the browser via WebSocket are received by `Loco::NotificationCenter` (generated at `app/services/loco/notification_center.rb`).

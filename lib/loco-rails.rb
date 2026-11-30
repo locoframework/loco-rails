@@ -59,6 +59,18 @@ module Loco
       hub.destroy
     end
 
+    # live WebSocket connections by signed-in resource: { 'user:1' => ['<uuid>', ...], ... }
+    def connections
+      storage = WsConnectionStorage.instance
+      res = {}
+      storage.scan(all: true) do |uuid|
+        next unless storage.get(uuid) == 'ok'
+
+        storage.members("uuid:#{uuid}").each { |identifier| (res[identifier] ||= []) << uuid }
+      end
+      res.sort.to_h.transform_values(&:sort)
+    end
+
     private
 
     def new_emit(payload, to:, ws_only:, subject: nil)
