@@ -52,6 +52,8 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for a full chat room example showing ba
 - Ruby >= 3.3.0
 - Rails >= 8.0
 - [Redis](http://redis.io) — stores WebSocket connection state and hub membership. Required for all real-time flows (`Loco.emit`, hubs).
+  This is Loco's own store (`c.redis_instance`), independent of the ActionCable adapter.
+  Any adapter in `config/cable.yml` works — including Rails 8's default `solid_cable` — but Redis is still needed alongside it.
 
 # 📥 Installation
 
@@ -59,6 +61,7 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for a full chat room example showing ba
 
 ```ruby
 gem 'loco-rails'
+gem 'redis' # Loco doesn't depend on it, so bring your own client
 ```
 
 2️⃣ Run:
@@ -93,7 +96,7 @@ Loco.configure do |c|
   c.notifications_size = 100        # max notifications returned at once — must equal Loco-JS `notifications.size` (default: 100)
   c.notifications_retention = nil   # how long your garbage collector keeps notifications, e.g. 1.hour — a client offline longer is told about the gap (default: nil, never told)
   c.app_name = "loco_#{Rails.env}"  # Redis key prefix — keeps envs isolated (default: "loco_#{Rails.env}")
-  c.redis_instance = nil            # reuse an existing Redis client instead of creating a new one (default: nil)
+  c.redis_instance = Redis.new      # required — Loco never creates a client itself, so every real-time call fails without one (default: nil)
 
   # Signed-in resources Loco should be aware of. Called with the current
   # context (controller or ActionCable connection). Must return an array.
