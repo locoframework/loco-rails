@@ -11,7 +11,7 @@ Its JS lives in `test/dummy/frontend` and is compiled into the committed bundle 
 
 ## 1. Prerequisites
 
-Redis on port 6380 (ActionCable, `test/dummy/config/cable.yml`):
+Redis on port 6380 (Loco's connection store, `test/dummy/config/initializers/loco.rb`):
 
 ```bash
 nc -z localhost 6380 || docker compose up -d redis
@@ -70,6 +70,8 @@ Use one browser per role (guest, user, admin) to watch live updates arrive over 
 
 ## Gotchas
 
+- ActionCable runs on `solid_cable` in development (`storage/development_cable.sqlite3`), so a `Loco.emit` from `bin/rails console` or `runner` reaches the browser.
+  Run `bin/rails db:prepare` in `test/dummy` first if that database is missing.
 - Creating an article stays on `/user/articles/new`; success shows on the submit button ("Article was successfully created.").
   Read the new id from the DB.
 - Publish an article as its author with the "Publish" link (`#publish_article`) on `/user/articles/:id`.

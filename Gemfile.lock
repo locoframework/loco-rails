@@ -263,6 +263,11 @@ GEM
       rubyzip (>= 1.2.2, < 4.0)
       websocket (~> 1.0)
     silencer (2.0.0)
+    solid_cable (4.1.0)
+      actioncable (>= 7.2)
+      activejob (>= 7.2)
+      activerecord (>= 7.2)
+      railties (>= 7.2)
     sprockets (4.4.1)
       concurrent-ruby (~> 1.1)
       logger
@@ -313,6 +318,7 @@ DEPENDENCIES
   rubocop-rails
   selenium-webdriver (~> 4.49.0)
   silencer (~> 2.0.0)
+  solid_cable (~> 4.1)
   sprockets-rails (~> 3.5.2)
   sqlite3 (>= 2.9)
   turbo-rails (~> 2.0.10)

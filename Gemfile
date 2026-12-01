@@ -15,6 +15,7 @@ gem 'rubocop'
 gem 'rubocop-rails'
 gem 'selenium-webdriver', '~> 4.49.0'
 gem 'silencer', '~> 2.0.0', require: false
+gem 'solid_cable', '~> 4.1'
 gem 'sprockets-rails', '~> 3.5.2'
 gem 'sqlite3', '>= 2.9'
 gem 'turbo-rails', '~> 2.0.10'
