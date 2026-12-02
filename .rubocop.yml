@@ -2,7 +2,6 @@ plugins: rubocop-rails
 
 AllCops:
   NewCops: enable
-  TargetRubyVersion: 3.3
   Exclude:
     - node_modules/**/*
     - test/dummy/db/schema.rb
