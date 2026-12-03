@@ -26,6 +26,25 @@ jobs:
 
       - run: bundle exec rubocop --parallel
 
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      # No bundler-cache: the audit reads Gemfile.lock as a file and needs no gems.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+
+      # Deliberately not in the Gemfile - only CI needs it, and it would otherwise
+      # drag its own dependencies into Gemfile.lock, the very file it audits.
+      - run: gem install bundler-audit --no-document
+
+      # --update pulls a fresh ruby-advisory-db; never cache it.
+      - name: Audit Gemfile.lock against ruby-advisory-db
+        run: bundler-audit check --update
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
