@@ -2,6 +2,11 @@ plugins: rubocop-rails
 
 AllCops:
   NewCops: enable
+  # Merge with, rather than replace, the default Exclude lists from rubocop and
+  # rubocop-rails. Replacing them let rubocop walk into vendor/bundle on CI.
+  inherit_mode:
+    merge:
+      - Exclude
   Exclude:
     - node_modules/**/*
     - test/dummy/db/schema.rb

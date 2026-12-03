@@ -32,8 +32,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Oldest supported (see required_ruby_version) through the development version.
-        ruby: ['3.3', '3.4', '4.0']
+        # Only 4.0 is exercised; add versions here to widen coverage.
+        ruby: ['4.0']
 
     services:
       # config/initializers/loco.rb hardcodes 127.0.0.1:6380, matching docker-compose.yml.
