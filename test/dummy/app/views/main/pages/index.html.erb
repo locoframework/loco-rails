@@ -1,4 +1,4 @@
-<p class="text_right">
+<p class="text-right">
   <% if current_user %>
     <%= link_to "User panel", '/user' %>
   <% else %>
@@ -9,8 +9,19 @@
   <% end %>
 </p>
 
-<section id="articles"></section>
+<section id="articles" data-container-component="main-article"></section>
 
 <hr>
 
-<p id="load_more_wrapper"></p>
+<p data-component="load-more"></p>
+
+<%= loco_model_records "Article", @articles.map { |a|
+    {
+      id:             a.id,
+      title:          a.title,
+      text:           a.text,
+      author:         a.user&.username,
+      published_at:   a.published_at,
+      comments_count: a.comments.count
+    }
+  } %>

@@ -12,6 +12,8 @@ module UserHelpers
     fill_in 'Email', with: email
     fill_in 'Password', with: pass
     click_button 'Sign In'
+    # wait for the redirect — a `visit` right after would abort the sign-in request
+    assert_no_selector :button, 'Sign In'
   end
 
   def update_article(name)
@@ -20,24 +22,38 @@ module UserHelpers
       a.text = 'Lorem Ipsum II' * 8
       a.save!
     end
-    Loco.emit articles(name), :updated, for: [users(:zbig)]
+    Loco.emit({ event: :updated }, subject: articles(name), to: [users(:zbig)])
   end
 
   def destroy_article(name)
     article = articles name
     article.destroy
-    Loco.emit article, :destroyed, for: [article.user]
+    Loco.emit({ event: :destroyed }, subject: article, to: [article.user])
   end
 
   def join_room(user, room)
-    HubFinder.new(room).find.add_member user
-    Loco.emit room, :member_joined, data: {
-      room_id: room.id,
-      member: {
-        id: user.id,
-        username: user.username
-      }
-    }
-    perform_enqueued_jobs
+    perform_enqueued_jobs do
+      MaintainRoomMembers.rejoin(hub: FindHub.(room_id: room.id), user:)
+    end
+  end
+
+  def persistent_message(user:, room:, hub:, message:)
+    record = Message.create!(room_id: room.id, user:, content: message)
+    Loco.emit({
+                type: 'NEW_MESSAGE',
+                id: record.id,
+                message:,
+                author: user.username
+              },
+              to: hub, ws_only: false)
+  end
+
+  def ephemeral_message(user:, hub:, message:)
+    Loco.emit({
+                type: 'NEW_MESSAGE',
+                message:,
+                author: user.username
+              },
+              to: hub, ws_only: true)
   end
 end

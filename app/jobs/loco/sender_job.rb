@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
 module Loco
-  class SenderJob < ActiveJob::Base
-    queue_as :loco
-
-    def perform(recipient, data)
-      Sender.(recipient, data)
-    end
-  end
+  # jobs enqueued under the old name before an upgrade still load and run
+  SenderJob = ActiveSupport::Deprecation::DeprecatedConstantProxy.new(
+    'Loco::SenderJob', 'Loco::BroadcastJob', DEPRECATOR
+  )
 end

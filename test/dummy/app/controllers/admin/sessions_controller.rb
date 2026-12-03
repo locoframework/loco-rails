@@ -1,31 +1,29 @@
 # frozen_string_literal: true
 
-class Admin
+module Admin
   class SessionsController < ApplicationController
     def new
       render
     end
 
     def create
-      admin = Admin.find_by email: params[:email]
-      auth_failed && return if admin.nil?
-      auth_failed && return unless admin.authenticate params[:password]
-
-      auth_succeeded(admin)
+      res = perform(action: Admin::SupportMember::Authenticate,
+                    payload: { email: params[:email], password: params[:password] })
+      res.ok ? authenticated(res.val[:admin]) : auth_failed
     end
 
     def destroy
       cookies.signed[:admin_id] = nil
-      redirect_to new_admin_session_url, notice: 'Successfully signed out.'
+      redirect_to new_admin_session_url, notice: t('flash.signed_out')
     end
 
     private
 
-    def auth_succeeded(admin)
+    def authenticated(admin)
       cookies.signed[:admin_id] = admin.id
-      flash[:notice] = 'Successfully signed in.'
+      flash[:notice] = t('flash.signed_in')
       respond_to do |f|
-        f.json { render json: { success: true } }
+        f.json { ok_resp }
         f.html { redirect_to admin_root_url }
       end
     end
@@ -33,7 +31,7 @@ class Admin
     def auth_failed
       msg = 'Invalid email or password.'
       respond_to do |f|
-        f.json { render json: { errors: { base: [msg] } } }
+        f.json { err_resp({ base: [msg] }) }
         f.html { redirect_to new_admin_session_url, alert: msg }
       end
     end

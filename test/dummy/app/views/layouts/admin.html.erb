@@ -1,18 +1,15 @@
 <!DOCTYPE html>
 <html>
 <%= render 'layouts/head' %>
-<%= content_tag :body, loco_body_data.merge(style: body_styles, 'data-rails-env' => Rails.env) do %>
-  <%= render 'layouts/flash', name: '', msg: '' %>
-  <% flash.each do |name, msg| %>
-    <%= render 'layouts/flash', name: name, msg: msg %>
-  <% end %>
+<%= content_tag :body, simplicit_body_attrs.merge(style: body_styles, 'data-rails-env' => Rails.env) do %>
+  <%= render 'layouts/flash' %>
 
   <div id="container">
-    <div id="user_nav">
-      <p><%= link_to "Sign out", admin_session_url(id: 'current'), method: :delete,
-              data: {'admin-id' => current_admin.id} %>
+    <div id="user-nav">
+      <p><%= link_to "Sign out", admin_session_url(id: 'current'),
+              data: { turbo_method: :delete, 'admin-id' => current_admin.id } %>
       </p>
-      <p class="text_right">
+      <p class="text-right">
         <%= link_to "Users", admin_users_url, class: "#{'bold' if controller_name == 'users'}" %>
         |
         <%= link_to "Articles", published_admin_articles_url, class: "#{'bold' if controller_name == 'articles'}" %>

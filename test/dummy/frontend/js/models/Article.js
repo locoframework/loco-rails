@@ -1,19 +1,26 @@
-import { Models } from "loco-js";
+import LocoReactive from "models/LocoReactive";
+import AdminArticle from "components/admin/Article";
+import AdminArticleReview from "components/admin/ArticleReview";
+import MainArticle from "components/main/Article";
+import MainArticleFull from "components/main/ArticleFull";
+import UserArticle from "components/user/Article";
+import UserArticleShow from "components/user/ArticleShow";
 
-class Article extends Models.Base {
-  static identity = "Article";
+export default class Article extends LocoReactive {
+  static name = "Article";
+  static components = [
+    AdminArticle,
+    AdminArticleReview,
+    MainArticle,
+    MainArticleFull,
+    UserArticle,
+    UserArticleShow,
+  ];
 
   static resources = {
     url: "/user/articles",
-    paginate: { per: 5 },
-    main: {
-      url: "/articles",
-      paginate: { per: 3 },
-    },
-    admin: {
-      url: "/admin/articles",
-      paginate: { per: 4 },
-    },
+    main: { url: "/articles" },
+    admin: { url: "/admin/articles" },
   };
 
   static attributes = {
@@ -67,7 +74,8 @@ class Article extends Models.Base {
 
   constructor(data) {
     super(data);
-    this.published = this.publishedAt == null ? false : true;
+    // keep an explicit value (page payload, form input carried by clone())
+    this.published ??= this.publishedAt != null;
   }
 
   vulgarityLevel() {
@@ -86,5 +94,3 @@ class Article extends Models.Base {
     this.adminReviewStartedAt = Date.now();
   }
 }
-
-export default Article;

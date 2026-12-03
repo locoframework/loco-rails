@@ -1,14 +1,21 @@
+# solid_cable rather than the default async, so broadcasts from `bin/rails console` reach the browser
 development:
-  adapter: redis
-  url: redis://localhost:6380/1
-  channel_prefix: dummy_dev
+  adapter: solid_cable
+  connects_to:
+    database:
+      writing: cable
+  polling_interval: 0.1.seconds
+  message_retention: 1.day
 
 test:
-  adapter: redis
-  url: redis://localhost:6380/11
-  channel_prefix: dummy_test
+  adapter: test
 
 production:
-  adapter: redis
-  url: <%= ENV.fetch("REDIS_URL") { "redis://localhost:6380/1" } %>
-  channel_prefix: dummy_production
+  adapter: solid_cable
+  connects_to:
+    database:
+      writing: cable
+  polling_interval: 0.1.seconds
+  message_retention: 1.day
+  writer_batch_size: 4
+  writer_batch_delay: 0.001.seconds

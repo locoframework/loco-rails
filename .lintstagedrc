@@ -1,21 +1,12 @@
 {
-  "./*.js": [
+  "**/*.js": [
     "prettier --write",
-    "eslint",
-    "git add"
+    "eslint --fix"
   ],
-  "test/dummy/frontend/**/*.js": [
-    "prettier --write",
-    "eslint",
-    "git add"
-  ],
-  "test/dummy/frontend/**/*.css": [
-    "prettier --write",
-    "stylelint --fix",
-    "git add"
+  "**/*.css": [
+    "prettier --write"
   ],
   "*.{gemspec,rb}": [
-    "bundle exec rubocop --force-exclusion",
-    "git add"
+    "bundle exec rubocop --force-exclusion"
   ]
 }

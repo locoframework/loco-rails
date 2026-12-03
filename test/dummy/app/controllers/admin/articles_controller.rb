@@ -1,50 +1,38 @@
 # frozen_string_literal: true
 
-class Admin
+module Admin
   class ArticlesController < AdminController
     def published
-      respond_to do |format|
-        format.html { render }
-        format.json do
-          skope = Article.published
-          @articles = skope.order('published_at DESC').includes(:user).paginate(
-            page: params[:page],
-            per_page: 4
-          )
-          @count = skope.count
-        end
-      end
+      @articles = scope.published(page: params[:page], per_page: 4)
+      @count = @articles.total_entries
     end
 
     def show
-      @article = Article.includes(:user).find params[:id]
+      @article = scope.find(params.expect(:id))
       @abbr = params[:abbr].present?
     end
 
     def edit
-      render
+      @article = scope.find(params.expect(:id))
     end
 
     def update
-      article = Article.find params[:id]
-      if article.update article_params
-        render json: {
-          success: true,
-          status: 200,
-          flash: { success: 'Article updated!' },
-          data: {}
-        }
+      res = perform(action: Article::Review, payload: { id: params[:id], article: article_params })
+      if res.ok
+        ok_resp(flash: 'Article updated!')
       else
-        render json: { success: false, status: 400, errors: article.errors }
+        err_resp(res.val[:article].errors)
       end
     end
 
     private
 
+    def scope = Query.new(current_admin).articles
+
     def article_params
-      params.require(:article).permit :admin_review, :category_id,
-                                      :admin_rate, :admin_review_started_at,
-                                      :published
+      params.expect(article: %i[admin_review category_id
+                                admin_rate admin_review_started_at
+                                published])
     end
   end
 end

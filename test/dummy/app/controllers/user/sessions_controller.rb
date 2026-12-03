@@ -3,35 +3,23 @@
 class User
   class SessionsController < ApplicationController
     def new
-      flash.now[:notice] = 'Your account has been verified. You can sign in now.' if params[:event] == 'confirmed'
+      flash.now[:notice] = t('flash.account_verified') if params[:event] == 'confirmed'
       render
     end
 
     def create
-      user = User.find_by(email: params[:email])
-      if user && !user.confirmed?
-        auth_failed 'Your account is waiting for confirmation.'
-      elsif user.nil? || !user.authenticate(params[:password])
-        auth_failed
+      res = perform(action: User::Authenticate, payload: params)
+      if res.ok
+        cookies.signed[:user_id] = res.val[:user].id
+        redirect_to user_root_url, notice: t('flash.signed_in')
       else
-        auth_succeeded user
+        redirect_to new_user_session_url, alert: res.val[:error]
       end
     end
 
     def destroy
       cookies.signed[:user_id] = nil
-      redirect_to new_user_session_url, notice: 'Successfully signed out.'
-    end
-
-    private
-
-    def auth_failed(alert = 'Invalid email or password.')
-      redirect_to new_user_session_url, alert:
-    end
-
-    def auth_succeeded(user)
-      cookies.signed[:user_id] = user.id
-      redirect_to user_root_url, notice: 'Successfully signed in.'
+      redirect_to new_user_session_url, notice: t('flash.signed_out')
     end
   end
 end
