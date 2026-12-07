@@ -16,7 +16,7 @@
     "@rails/actioncable": "^8.0.201",
     "loco-js": "/Users/zbigniewhumeniuk/dev/libs/js/loco-js",
     "loco-js-model": "/Users/zbigniewhumeniuk/dev/libs/js/loco-js-model",
-    "loco-js-ui": "file:../../js/loco-js-ui",
+    "loco-js-ui": "/Users/zbigniewhumeniuk/dev/libs/js/loco-js-ui",
     "simplicit": "^0.6.0"
   },
   "devDependencies": {
