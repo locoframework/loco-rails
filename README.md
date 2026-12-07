@@ -414,7 +414,7 @@ It is captured in a `prepend_before_action`, **before the action queries anythin
 
 ### On the client
 
-Every notification carries its own position on the clock — `loco.synced_at` — on both the polling and WebSocket paths. With [Loco-JS](https://github.com/locoframework/loco-js) and [Simplicit](https://github.com/locoframework/simplicit):
+Every notification carries its own position on the clock — `loco.synced_at` — on both the polling and WebSocket paths. With [Loco-JS](https://github.com/locoframework/loco-js) and [Simplicit](https://github.com/artofcodelabs/simplicit):
 
 ```js
 start({
