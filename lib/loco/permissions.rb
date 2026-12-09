@@ -18,7 +18,9 @@ module Loco
 
       module ConnectWrapper
         def connect
-          self.loco_permissions = [SecureRandom.uuid, *Loco::Config.resources.call(self)]
+          # identifiers ("user:1"), not records: a connection restored from them (AnyCable) needs no DB lookup
+          resources = Loco::Config.resources.call(self).compact.map { Loco::WsConnectionIdentifier.(_1) }
+          self.loco_permissions = [SecureRandom.uuid, *resources]
           super
         end
       end

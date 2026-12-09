@@ -36,6 +36,21 @@ for i in $(seq 1 40); do curl -sf -o /dev/null http://127.0.0.1:3456/articles &&
 
 Stop it with `lsof -ti:3456 -sTCP:LISTEN | xargs kill`.
 
+### On AnyCable instead of ActionCable
+
+Needs `anycable-go` (`brew install anycable-go`).
+Start Rails with `ANYCABLE=1` (switches `cable.yml` and the page's `action-cable-url`), then anycable-go next to it:
+
+```bash
+cd test/dummy && (ANYCABLE=1 bin/rails server -p 3456 -b 127.0.0.1 > /tmp/dummy-server.log 2>&1 &)
+(anycable-go --host=127.0.0.1 --port=8080 --rpc_host=http://127.0.0.1:3456/_anycable \
+  --broadcast_adapter=http --http_broadcast_port=8090 --debug > /tmp/anycable.log 2>&1 &)
+```
+
+`/tmp/anycable.log` shows every RPC call and broadcast; `no sessions` on a broadcast means nobody was subscribed to its stream.
+A `Loco.emit` from `ANYCABLE=1 bin/rails runner` is lost unless the script ends with `AnyCable.broadcast_adapter.shutdown`: the HTTP adapter sends from a thread nothing flushes at exit.
+Stop with `lsof -ti:3456,8080,8090 -sTCP:LISTEN | xargs kill`.
+
 ## 3. Accounts
 
 - Admin: `admin@example.com` / `secret` (from `db/seeds.rb`; run `bin/rails db:seed` in `test/dummy` if missing).

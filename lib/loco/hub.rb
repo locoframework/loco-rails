@@ -50,16 +50,7 @@ module Loco
     end
 
     def members(shallow: false)
-      raw_members.map do |identifier|
-        if identifier.include?(':')
-          klass, id = identifier.split(':')
-          klass = klass.classify.constantize
-          shallow ? klass.new(id:) : klass.find_by(id:)
-        else
-          klass = identifier.camelize.safe_constantize
-          klass.is_a?(Class) ? klass : identifier
-        end
-      end
+      raw_members.map { WsConnectionIdentifier.locate(_1, shallow:) }
     end
   end
 end

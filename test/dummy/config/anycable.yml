@@ -1,0 +1,5 @@
+# AnyCable spike: `ANYCABLE=1 bin/rails s -p 3456` + anycable-go (see .claude/skills/run-dummy-app)
+development:
+  http_rpc_mount_path: /_anycable
+  broadcast_adapter: http
+  http_broadcast_url: http://127.0.0.1:8090/_broadcast

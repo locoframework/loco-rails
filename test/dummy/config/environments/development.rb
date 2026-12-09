@@ -74,6 +74,7 @@ Rails.application.configure do
 
   config.assets.quiet = true
   config.hosts << 'dummy.test'
+  config.action_cable.url = 'ws://127.0.0.1:8080/cable' if ENV['ANYCABLE']
 
   ActionCable.server.config.logger = Logger.new($stdout, level: :warn)
 end

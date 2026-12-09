@@ -54,6 +54,8 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for a full chat room example showing ba
 - [Redis](http://redis.io) — stores WebSocket connection state and hub membership. Required for all real-time flows (`Loco.emit`, hubs).
   This is Loco's own store (`c.redis_instance`), independent of the ActionCable adapter.
   Any adapter in `config/cable.yml` works — including Rails 8's default `solid_cable` — but Redis is still needed alongside it.
+  [AnyCable](https://anycable.io) works too.
+  With its HTTP broadcast adapter, a `Loco.emit` from a short-lived process (`bin/rails runner`, a rake task) is lost unless the process calls `AnyCable.broadcast_adapter.shutdown` before it exits: the adapter sends from a background thread that nothing flushes at exit.
 
 # 📥 Installation
 
@@ -116,7 +118,10 @@ end
 
 ## 3. `ApplicationCable::Connection` — include `Loco::Permissions::Connection`
 
-Same idea for WebSockets. Each connection is identified by `[SecureRandom.uuid, *resources]` (resources from `c.resources`). The UUID gives the connection a unique anonymous identity so Loco can:
+Same idea for WebSockets.
+Each connection is identified by `[SecureRandom.uuid, *identifiers]`, e.g. `["9f2c…", "user:1", "admin:2"]`, one identifier per signed-in resource from `c.resources`.
+Identifiers rather than records: a pong or a disconnect never loads a record, which matters where every WebSocket command restores the connection from its identifiers (AnyCable).
+The UUID gives the connection a unique anonymous identity so Loco can:
 
 - track connections that aren't tied to a signed-in user (token-based subscribers)
 - route messages to the exact browser tab, not "all connections of user X"
@@ -126,7 +131,9 @@ Why `SecureRandom`: the UUID is minted on the server, independently by every pro
 A counter or `object_id` repeats across processes and restarts, so a new connection could inherit a dead one's Redis entries and receive its messages.
 A random UUID never collides, can't be predicted, and is never derived from the user — two tabs of the same user always get different ones.
 
-The mixin auto-runs `identified_by :loco_permissions` and prepends a wrapper that assigns `self.loco_permissions = [SecureRandom.uuid, *Loco::Config.resources.call(self)]` before your `connect` body runs. Your `connect` only handles authentication. Connections without any signed-in resource are rejected via `reject_unauthorized_connection`.
+The mixin auto-runs `identified_by :loco_permissions` and prepends a wrapper that assigns `self.loco_permissions` before your `connect` body runs.
+Your `connect` only handles authentication.
+Connections without any signed-in resource are rejected via `reject_unauthorized_connection`.
 
 ```ruby
 module ApplicationCable
@@ -373,7 +380,7 @@ Messages sent from the browser via WebSocket are received by `Loco::Notification
 
 The `NotificationCenter.call` class method is called for each message with 2 arguments:
 
-1. **permissions** — a hash of signed-in resources (keys: lowercase class names, values: instances), as defined in `ApplicationCable::Connection#loco_permissions`
+1. **permissions** — a hash of signed-in resources (keys: lowercase class names, values: instances), as defined in `ApplicationCable::Connection#loco_permissions`; records are loaded for each message, and one deleted since the connection opened is left out
 2. **payload** — the sent payload
 
 See [working example](https://github.com/locoframework/loco-rails/blob/master/test/dummy/app/services/loco/notification_center.rb).
@@ -544,7 +551,7 @@ bin/rails test
 - Added `loco_model_records` view helper — renders a `<script type="application/json" data-model="...">` snapshot stamped with `data-as-of`, so a client can replay the notifications the snapshot predates. **Requires loco-js >= 7.0**
 - Added `c.log_level` config option (default `:info`)
 - `:subject` now accepts `[Class, id]` tuple — avoids `Klass.new(id: x)` allocation when only metadata is needed
-- Added `Loco::Permissions::Controller` and `Loco::Permissions::Connection` mixins. Both consume `c.resources = ->(ctx) { [...] }` config (declared once, used in both contexts). Connection mixin auto-runs `identified_by :loco_permissions` and assigns `[SecureRandom.uuid, *resources]` before `connect`. Older manual `loco_permissions` definitions still work; mixins are opt-in for cleaner setup
+- Added `Loco::Permissions::Controller` and `Loco::Permissions::Connection` mixins. Both consume `c.resources = ->(ctx) { [...] }` config (declared once, used in both contexts). Connection mixin auto-runs `identified_by :loco_permissions` and assigns `[SecureRandom.uuid, *identifiers]` (`"user:1"`) before `connect`, so a pong never loads a record. Older manual `loco_permissions` definitions, records included, still work; mixins are opt-in for cleaner setup
 - New format: `Loco.emit(payload, to: recipients, ws_only: true, subject: target)`
 - **Breaking:** one wire format for every notification — persisted or `ws_only`, over WebSocket or polling:
   `{ loco: { idempotency_key:, synced_at: }, type:, payload:, obj_class:, obj_id: }`.

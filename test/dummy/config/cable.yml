@@ -1,6 +1,6 @@
 # solid_cable rather than the default async, so broadcasts from `bin/rails console` reach the browser
 development:
-  adapter: solid_cable
+  adapter: <%= ENV['ANYCABLE'] ? 'any_cable' : 'solid_cable' %>
   connects_to:
     database:
       writing: cable

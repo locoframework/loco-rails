@@ -2,7 +2,7 @@
 
 module WsHelpers
   def create_connection(resource, uuid = SecureRandom.uuid)
-    Loco::WsConnectionManager.new(resource).add(uuid)
+    Loco::WsConnectionManager.add(resource, uuid)
   end
 
   def setup_connections

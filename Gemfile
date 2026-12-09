@@ -3,6 +3,7 @@
 source 'https://rubygems.org'
 gemspec
 
+gem 'anycable-rails-core', '~> 1.6.3'
 gem 'bcrypt', '~> 3.1.22'
 gem 'capybara', '~> 3.40.0'
 gem 'database_cleaner', '~> 2.1.0'
