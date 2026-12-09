@@ -1,20 +1,20 @@
-import { getLocale, I18n } from "loco-js";
+import { Config, I18n } from "loco-js-model";
 
-class Date {
-  constructor(date, locale = getLocale()) {
+export default class Date {
+  constructor(date, locale = Config.locale) {
     this.date = date;
-    this.skope = I18n[locale].date;
+    this.scope = I18n[locale].date;
   }
 
   toString(format = "default") {
-    const skope = this.skope.formats;
+    const scope = this.scope.formats;
     switch (format) {
       case "default":
-        return this.strftime(skope.default);
+        return this.strftime(scope.default);
       case "short":
-        return this.strftime(skope.short);
+        return this.strftime(scope.short);
       case "long":
-        return this.strftime(skope.long);
+        return this.strftime(scope.long);
       default:
         console.log("Services.Date#toString: unknown format.");
     }
@@ -26,33 +26,31 @@ class Date {
     let month = this.date.getMonth() + 1;
     month = month >= 10 ? month : `0${month}`;
     str = str.replace("%m", month);
-    str = str.replace("%b", this.skope.abbr_month_names[this.date.getMonth()]);
-    str = str.replace("%B", this.skope.month_names[this.date.getMonth()]);
+    str = str.replace("%b", this.scope.abbr_month_names[this.date.getMonth()]);
+    str = str.replace("%B", this.scope.month_names[this.date.getMonth()]);
     str = str.replace(
       "%d",
       this.date.getDate() >= 10
         ? this.date.getDate()
-        : `0${this.date.getDate()}`
+        : `0${this.date.getDate()}`,
     );
     str = str.replace(
       "%H",
       this.date.getHours() >= 10
         ? this.date.getHours()
-        : `0${this.date.getHours()}`
+        : `0${this.date.getHours()}`,
     );
     str = str.replace(
       "%M",
       this.date.getMinutes() >= 10
         ? this.date.getMinutes()
-        : `0${this.date.getMinutes()}`
+        : `0${this.date.getMinutes()}`,
     );
     return str.replace(
       "%S",
       this.date.getSeconds() >= 10
         ? this.date.getSeconds()
-        : `0${this.date.getSeconds()}`
+        : `0${this.date.getSeconds()}`,
     );
   }
 }
-
-export default Date;

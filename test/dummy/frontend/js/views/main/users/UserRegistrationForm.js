@@ -1,8 +1,8 @@
 import { subscribe } from "loco-js";
 import { UI } from "loco-js-ui";
 
+import { renderFlash } from "services/app";
 import User from "models/User";
-import renderFlash from "views/shared/Flash";
 
 const confirming = () => {
   document.getElementById("verification_info").textContent =
@@ -24,17 +24,23 @@ const receivedMessage = (type) => {
 };
 
 const created = (data) => {
-  subscribe({ to: new User({ id: data.id }), with: receivedMessage });
+  const unsubscribe = subscribe({
+    to: new User({ id: data.id }),
+    with: receivedMessage,
+  });
   document.querySelector("form").style.display = "none";
   document.getElementById("sign_in_paragraph").classList.remove("none");
   document.getElementById("verification_info").classList.remove("none");
   renderFlash({ notice: data.notice });
+  return unsubscribe;
 };
 
 export default () => {
+  let unsubscribe = null;
   const form = new UI.Form({
     for: new User(),
-    callbackSuccess: created,
+    callbackSuccess: (data) => (unsubscribe = created(data)),
   });
   form.render();
+  return () => unsubscribe?.();
 };

@@ -2,40 +2,28 @@
 
 module Main
   class CommentsController < MainController
-    def count
-      render json: { total: skope.count }
-    end
-
-    def index
-      @comments = skope.paginate(
-        page: params['page-num'],
-        per_page: 5
-      )
+    def show
+      res = Query.new.comments.find(article_id: params.expect(:article_id), id: params.expect(:id))
+      @comment = res[:comment]
     end
 
     def create
-      comment = Comment.new comment_params
-      if comment.save
-        emit comment, :created, payload: { article_id: comment.article_id }
-        success_response(201, 'Your comment has been posted!')
+      res = perform(action: Comment::Create, payload: { comment: comment_params })
+      comment = res.val[:comment]
+      if res.ok
+        ok_resp(
+          flash: 'Your comment has been posted!',
+          data: comment.as_json(only: %i[id author text article_id created_at])
+        )
       else
-        failure_response(400, comment.errors)
+        err_resp(comment.errors)
       end
-    end
-
-    def show
-      @comment = Comment.where(article_id: params[:article_id]).find params[:id]
     end
 
     private
 
     def comment_params
-      params.require(:comment).permit :author, :text, :article_id
-    end
-
-    def skope
-      Comment.where(article_id: params[:article_id])
-             .order('created_at ASC')
+      params.expect(comment: %i[author text article_id])
     end
   end
 end

@@ -1,11 +1,19 @@
-import { Models } from "loco-js";
+import LocoReactive from "models/LocoReactive";
+import RoomRow from "components/user/RoomRow";
 
-class Room extends Models.Base {
-  static identity = "Room";
+export default class Room extends LocoReactive {
+  static name = "Room";
 
-  constructor(data) {
-    super(data);
-  }
+  static components = [RoomRow];
+
+  static attributes = {
+    name: {},
+    membersCount: {
+      type: "Int",
+      remoteName: "members_count",
+    },
+    joined: {
+      type: "Boolean",
+    },
+  };
 }
-
-export default Room;

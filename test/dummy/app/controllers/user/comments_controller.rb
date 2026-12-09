@@ -2,40 +2,31 @@
 
 class User
   class CommentsController < UserController
-    before_action :set_article, only: %i[index show edit update destroy]
-    before_action :set_comment, only: %i[show edit update destroy]
-
-    def index
-      skope = Comment.where article_id: @article.id
-      @comments = skope.order('created_at ASC').paginate page: params[:page], per_page: 10
-      @count = skope.count
-    end
-
     def show
-      render
+      find_comment
     end
 
     def edit
-      render
+      find_comment
     end
 
     def update
-      render(:edit) && return unless @comment.update comment_params
-
-      emit @comment, :updated, payload: { article_id: @article.id }
+      res = perform_on_comment(Comment::Update, comment: comment_params)
+      @article, @comment = res.val.values_at(:article, :comment)
       respond_to do |f|
-        f.json { render json: { ok: true, id: @comment.id } }
-        f.html do
-          redirect_to edit_user_article_url(@article),
-                      notice: 'Comment has been updated.'
+        if res.ok
+          f.json { ok_resp }
+          f.html { redirect_to [:edit, :user, @article], notice: t('flash.comment_updated') }
+        else
+          f.json { err_resp(@comment.errors) }
+          f.html { render :edit, status: :unprocessable_content }
         end
       end
     end
 
     def destroy
-      @comment.destroy
-      emit @comment, :destroyed, payload: { article_id: @article.id }
-      redirect_to edit_user_article_url(@article), notice: 'Comment has been deleted.'
+      res = perform_on_comment(Comment::Destroy)
+      redirect_to edit_user_article_url(res.val[:article]), notice: t('flash.comment_deleted')
     end
 
     private
@@ -43,16 +34,16 @@ class User
     def comment_params
       permitted_params = %i[author text]
       permitted_params << :approved if current_admin
-      params.require(:comment).permit(*permitted_params)
+      params.expect(comment: [*permitted_params])
     end
 
-    def set_article
-      @article = current_user.articles.find params[:article_id]
+    def perform_on_comment(action, **payload)
+      perform(action:, payload: { article_id: params[:article_id], id: params[:id], **payload }, opts: user_opts)
     end
 
-    def set_comment
-      @comment = @article.comments.find_by(id: params[:id])
-      head :not_found unless @comment
+    def find_comment
+      res = Query.new(current_user).comments.find(article_id: params.expect(:article_id), id: params.expect(:id))
+      @article, @comment = res.values_at(:article, :comment)
     end
   end
 end

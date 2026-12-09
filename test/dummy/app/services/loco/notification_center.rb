@@ -2,41 +2,62 @@
 
 module Loco
   class NotificationCenter
-    def received_message(permissions, data)
-      return unless (res = validate_message(data['type'], permissions, data))
+    class << self
+      def call(permissions, payload)
+        return unless (res = validate_message(payload['type'], permissions, payload))
 
-      case data['type']
-      when 'PING'
-        Loco.emit_to res[:user], type: 'PING'
-      when 'NEW_MESSAGE'
-        Loco.emit_to res[:hub],
-                     type: 'NEW_MESSAGE',
-                     message: data['txt'],
-                     author: permissions[:user].username
+        case payload['type']
+        when 'PING'
+          Loco.emit({ type: 'PING' }, to: res[:user], ws_only: true)
+        when 'HEARTBEAT'
+          heartbeat(permissions[:user], payload['room_id'])
+        when 'NEW_MESSAGE'
+          new_message(permissions[:user], payload, res[:hub])
+        end
       end
-    end
 
-    protected
+      private
 
-    def validate_message(name, permissions, data)
-      case name
-      when 'PING'
-        return false if permissions[:admin].nil?
-
-        user = User.new id: data['user_id']
-        { user: }
-      when 'NEW_MESSAGE'
-        return false if permissions[:user].nil?
-        return false unless (hub = find_room(data['room_id']))
-
-        { hub: }
-      else
-        false
+      def heartbeat(user, room_id)
+        hub = FindHub.(room_id:)
+        member = hub.include?(user)
+        MaintainRoomMembers.rejoin(hub:, user:)
+        Loco.emit({ type: 'ROOM_REJOINED', room_id: }, to: user, ws_only: true) unless member
+        MaintainRoomMembers.schedule_clear(room_id)
       end
-    end
 
-    def find_room(id)
-      Hub.get "room_#{id}"
+      def new_message(user, payload, hub)
+        if payload['message_type'] == 'persistent'
+          message = Message.create!(room_id: payload['room_id'], user:, content: payload['txt'])
+        end
+        Loco.emit({
+                    type: 'NEW_MESSAGE',
+                    id: message&.id,
+                    message: payload['txt'],
+                    author: user.username
+                  },
+                  to: hub,
+                  ws_only: payload['message_type'] == 'ephemeral')
+      end
+
+      def validate_message(name, permissions, payload) # rubocop:disable Metrics/CyclomaticComplexity,Metrics/MethodLength
+        case name
+        when 'PING'
+          return false if permissions[:'admin/support_member'].nil?
+
+          user = User.new(id: payload['user_id'])
+          { user: }
+        when 'HEARTBEAT'
+          permissions[:user] ? true : false
+        when 'NEW_MESSAGE'
+          return false if permissions[:user].nil?
+          return false unless (hub = Loco.get_hub("room_#{payload['room_id']}"))
+
+          { hub: }
+        else
+          false
+        end
+      end
     end
   end
 end

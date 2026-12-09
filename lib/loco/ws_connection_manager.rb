@@ -4,36 +4,44 @@ module Loco
   class WsConnectionManager
     EXPIRATION = 60 * 3
 
-    def initialize(resource, opts = {})
-      if opts[:identifier]
-        @identifier = resource
-      else
-        @resource = resource
+    class << self
+      # resource: a record, a class or an identifier ("user:1")
+      def add(resource, uuid)
+        identifier = WsConnectionIdentifier.(resource)
+        storage.add(identifier, uuid)
+        storage.add("uuid:#{uuid}", identifier)
+        update(uuid)
+        drop_stale_connections(identifier, skip: uuid)
       end
-    end
 
-    def add(uuid)
-      WsConnectionStorage.current.add(identifier, uuid)
-      WsConnectionStorage.current.add("uuid:#{uuid}", identifier)
-      update(uuid)
-      WsConnectionChecker.(identifier, skip: uuid)
-    end
+      def del(resource, uuid, skip_checker: false)
+        identifier = WsConnectionIdentifier.(resource)
+        storage.rem(identifier, uuid)
+        storage.rem("uuid:#{uuid}", identifier)
+        storage.del(uuid)
+        drop_stale_connections(identifier) unless skip_checker
+      end
 
-    def del(uuid, skip_checker: false)
-      WsConnectionStorage.current.rem(identifier, uuid)
-      WsConnectionStorage.current.rem("uuid:#{uuid}", identifier)
-      WsConnectionStorage.current.del(uuid)
-      WsConnectionChecker.(identifier) unless skip_checker
-    end
+      # the connection's own key, whichever resources it's signed in as
+      def update(uuid)
+        storage.set(uuid, 'ok', ex: EXPIRATION)
+      end
 
-    def update(uuid)
-      WsConnectionStorage.current.set(uuid, 'ok', ex: EXPIRATION)
-    end
+      private
 
-    private
+      # a connection is alive as long as its uuid key hasn't expired
+      def drop_stale_connections(identifier, skip: nil)
+        storage.members(identifier).each do |uuid|
+          next if uuid == skip
+          next if storage.get(uuid) == 'ok'
 
-    def identifier
-      @identifier ||= WsConnectionIdentifier.(@resource)
+          del(identifier, uuid, skip_checker: true)
+        end
+      end
+
+      def storage
+        WsConnectionStorage.instance
+      end
     end
   end
 end

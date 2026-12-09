@@ -1,0 +1,8 @@
+import { Component } from "simplicit";
+
+export default class NoComments extends Component {
+  static name = "no-comments";
+
+  static template = ({ records }) =>
+    `<p data-component="no-comments"${records.length ? " hidden" : ""}>No comments.</p>`;
+}

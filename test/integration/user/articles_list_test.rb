@@ -21,25 +21,27 @@ class User
 
     test 'should update published on the list' do
       visit '/user/articles'
-      sleep 0.5
+      assert_selector "#article_#{articles(:two).id}", wait: 5
       articles(:two).publish
-      Loco.emit articles(:two), :updated, for: [users(:zbig)]
+      Loco.emit({ event: :updated }, subject: articles(:two), to: [users(:zbig)])
       within "#article_#{articles(:two).id} td.published" do
-        assert page.has_content? 'yes'
+        assert_text 'yes', wait: 5
       end
     end
 
     test 'should update title of updated article on the list' do
       visit '/user/articles'
-      sleep 0.5
+      assert_selector "#article_#{articles(:two).id}", wait: 5
       update_article :two
-      assert page.has_content? 'WiAR'
+      assert_selector "#article_#{articles(:two).id} .title", text: 'WiAR', wait: 5
     end
 
     test 'should remove article from the list on destroy' do
+      visit '/user/articles'
       title = articles(:one).title
+      assert_text title, wait: 5
       destroy_article :one
-      assert_not page.has_content? title
+      assert_no_text title, wait: 5
     end
 
     test 'should update number of comments if one was added' do
@@ -69,14 +71,14 @@ class User
         title: 'Article #1',
         text: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.' * 2
       ).tap(&:save!)
-      Loco.emit article, :created, for: [users(user_name)]
+      Loco.emit({ event: :created }, subject: article, to: [users(user_name)])
       article
     end
 
     def destroy_article(name)
       articles(name).tap do |article|
         article.destroy
-        Loco.emit article, :destroyed, for: [users(:zbig)]
+        Loco.emit({ event: :destroyed }, subject: article, to: [users(:zbig)])
       end
     end
   end

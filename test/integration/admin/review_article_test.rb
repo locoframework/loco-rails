@@ -2,7 +2,7 @@
 
 require 'test_helper'
 
-class Admin
+module Admin
   class ReviewArticleTest < IT
     include AdminHelpers
 
@@ -11,6 +11,9 @@ class Admin
       sign_in
       click_on 'Articles'
       click_on 'Review'
+      # The page subscribes to the article in JS; emitting before that lands
+      # races the subscription, so wait until it has rendered.
+      assert_selector '#article_title', text: articles(:one).title
     end
 
     test 'should auto update an article' do
@@ -31,6 +34,20 @@ class Admin
       script = %{document.querySelector('select option:checked').textContent}
       assert_equal 'Health', page.evaluate_script(script)
       assert articles(:one).reload.admin_review_time.positive?
+    end
+
+    test 'should show a published article as published' do
+      assert page.has_checked_field?('Published')
+    end
+
+    test 'should publish an article' do
+      visit "admin/articles/#{articles(:two).id}/edit"
+      assert_selector '#article_title', text: articles(:two).title
+      assert page.has_unchecked_field?('Published')
+      check 'Published'
+      click_button 'Update Article'
+      assert page.has_selector?("input[type=submit][value='Article updated!']")
+      assert articles(:two).reload.published?
     end
 
     private

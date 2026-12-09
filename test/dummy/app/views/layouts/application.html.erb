@@ -1,11 +1,8 @@
 <!DOCTYPE html>
 <html>
 <%= render 'layouts/head' %>
-<%= content_tag :body, loco_body_data.merge(style: body_styles, 'data-rails-env' => Rails.env) do %>
-  <%= render 'layouts/flash', name: '', msg: '' %>
-  <% flash.each do |name, msg| %>
-    <%= render 'layouts/flash', name: name, msg: msg %>
-  <% end %>
+<%= content_tag :body, simplicit_body_attrs.merge(style: body_styles, 'data-rails-env' => Rails.env) do %>
+  <%= render 'layouts/flash' %>
 
   <div id="container">
     <%= yield %>

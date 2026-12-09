@@ -1,46 +1,29 @@
-import React from "react";
-import PropTypes from "prop-types";
+import { Component } from "simplicit";
 
-import ArticleModel from "models/Article";
+import { renderFlash } from "services/app";
 
-import { removeArticle } from "actions";
-import store from "store";
+export default class Article extends Component {
+  static name = "user-article";
 
-function Article({ article, onArticleDestroyed }) {
-  const handleDeletingArticle = async (e) => {
-    e.preventDefault();
-    if (!confirm("Are you sure?")) return;
-    const data = await article.delete(null);
-    if (data.success) {
-      store.dispatch(removeArticle(data.id));
-    }
-    onArticleDestroyed(data);
-  };
-
-  return (
-    <tr id={`article_${article.id}`}>
-      <td>{article.title}</td>
-      <td>{article.content}</td>
-      <td className="comments_quantity">{article.commentsCount}</td>
-      <td className="published">{article.publishedAt ? "yes" : "no"}</td>
+  static template = ({ id, title, content, commentsCount, publishedAt }) => `
+    <tr id="article_${id}" data-component="user-article" data-key="${id}">
+      <td class="title">${title}</td>
+      <td>${content}</td>
+      <td class="comments_quantity">${commentsCount}</td>
+      <td class="published">${publishedAt ? "yes" : "no"}</td>
       <td>
-        <a href={`/user/articles/${article.id}`}>Show</a> |
-        <a href={`/user/articles/${article.id}/edit`}>Edit</a> |
-        <a
-          href={`/user/articles/${article.id}`}
-          className="delete_article"
-          onClick={handleDeletingArticle}
-        >
-          Delete
-        </a>
+        <a href="/user/articles/${id}">Show</a> |
+        <a href="/user/articles/${id}/edit">Edit</a> |
+        <a href="/user/articles/${id}" class="delete_article" data-ref="delete">Delete</a>
       </td>
-    </tr>
-  );
+    </tr>`;
+
+  connect() {
+    this.on("delete", "click", async (e) => {
+      e.preventDefault();
+      if (!confirm("Are you sure?")) return;
+      const res = await this.model.delete();
+      renderFlash(res.ok ? { notice: res.notice } : { alert: res.alert });
+    });
+  }
 }
-
-Article.propTypes = {
-  article: PropTypes.instanceOf(ArticleModel).isRequired,
-  onArticleDestroyed: PropTypes.func.isRequired,
-};
-
-export default Article;

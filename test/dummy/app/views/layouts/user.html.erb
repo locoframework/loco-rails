@@ -1,19 +1,16 @@
 <!DOCTYPE html>
 <html>
 <%= render 'layouts/head' %>
-<%= content_tag :body, loco_body_data.merge(style: body_styles, 'data-rails-env' => Rails.env) do %>
-  <%= render 'layouts/flash', name: '', msg: '' %>
-  <% flash.each do |name, msg| %>
-    <%= render 'layouts/flash', name: name, msg: msg %>
-  <% end %>
+<%= content_tag :body, simplicit_body_attrs.merge(style: body_styles, 'data-rails-env' => Rails.env) do %>
+  <%= render 'layouts/flash' %>
 
   <div id="container">
-    <div id="user_nav">
+    <div id="user-nav">
       <p>Hello <%= current_user.username %>!
-        <%= link_to "sign out", user_session_url(id: 'current'), method: :delete,
-              data: {'user-id' => current_user.id}, id: 'sign_out_user' %>
+        <%= link_to "sign out", user_session_url(id: 'current'),
+              data: { turbo_method: :delete, 'user-id' => current_user.id }, id: 'sign_out_user' %>
       </p>
-      <p class="text_right">
+      <p class="text-right">
         <%= link_to "Articles", user_articles_url,
           class: "#{'bold' if controller_name == 'articles'}" %> |
         <%= link_to "RealSnapChat rooms", user_rooms_url,
@@ -25,3 +22,7 @@
   </div>
 <% end %>
 </html>
+
+<script type="application/json" id="current-user-data">
+  <%= raw current_user.slice(:id, :username, :email).to_json %>
+</script>
