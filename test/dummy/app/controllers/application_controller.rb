@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ApplicationController < ActionController::Base
+  include Loco::Permissions::Controller
+
   protect_from_forgery with: :exception
 
   helper_method :current_admin, :current_user
@@ -25,10 +27,6 @@ class ApplicationController < ActionController::Base
     else
       @current_user = User.find_by(id: cookies.signed[:user_id])
     end
-  end
-
-  def loco_permissions
-    [current_user, current_admin]
   end
 
   def perform(action:, payload: {}, opts: {})

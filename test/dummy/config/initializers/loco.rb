@@ -9,5 +9,6 @@ Loco.configure do |c|
   c.notifications_size = 10         # 100 by default
   c.app_name = "loco_#{Rails.env}"  # your app's name (required for namespacing)
   c.redis_instance = Redis.new(host: '127.0.0.1', port: 6380, db:)
-  c.resources = ->(ctx) { [ctx.try(:current_user), ctx.try(:current_admin)] }
+  # send, not try: the controller's helpers are private
+  c.resources = ->(ctx) { [ctx.send(:current_user), ctx.send(:current_admin)] }
 end

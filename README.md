@@ -121,6 +121,7 @@ end
 Same idea for WebSockets.
 Each connection is identified by `[SecureRandom.uuid, *identifiers]`, e.g. `["9f2c…", "user:1", "admin:2"]`, one identifier per signed-in resource from `c.resources`.
 Identifiers rather than records: a pong or a disconnect never loads a record, which matters where every WebSocket command restores the connection from its identifiers (AnyCable).
+Assigning `loco_permissions` yourself instead of including the mixin, use the same shape: identifier strings, not records.
 The UUID gives the connection a unique anonymous identity so Loco can:
 
 - track connections that aren't tied to a signed-in user (token-based subscribers)
@@ -509,14 +510,42 @@ That's why notifications are fetched by `updated_at`, not `created_at`: the job 
 Every sync point the server hands out is at least 5 seconds old, so a row broadcast later is always newer than it.
 A client that dropped off the WebSocket before the job ran fetches it on its next poll — on every device and tab, since nothing is tied to a connection.
 
-# 👩🏽‍🔬 Tests
+# 👩🏽‍🔬 Development
+
+## Tests
+
+Redis runs on port 6380 (`docker-compose.yml`); the integration tests drive a headless Chrome.
 
 ```bash
 bundle install
-docker compose up
+docker compose up -d redis
 bin/rails db:create
 bin/rails test
 ```
+
+## The dummy app
+
+`test/dummy` is a reference app with a UI.
+Its front-end bundle is committed; rebuild it with `npm install && npm run build` after changing `test/dummy/frontend`.
+
+```bash
+cd test/dummy
+bin/rails db:prepare db:seed  # admin: admin@example.com / secret
+bin/rails server -b 127.0.0.1
+```
+
+## The dummy app on AnyCable
+
+Install [anycable-go](https://docs.anycable.io/anycable-go/getting_started) (`brew install anycable-go`).
+`ANYCABLE=1` switches the app to AnyCable; anycable-go calls it over HTTP RPC and listens for broadcasts on port 8090:
+
+```bash
+cd test/dummy && ANYCABLE=1 bin/rails server -b 127.0.0.1
+anycable-go --host=127.0.0.1 --rpc_host=http://127.0.0.1:3000/_anycable \
+  --broadcast_adapter=http --http_broadcast_port=8090
+```
+
+Open `http://127.0.0.1:3000`, not `localhost`: the WebSocket goes to `127.0.0.1:8080`, and the session cookie only travels to the host the page came from.
 
 # 📈 Changelog
 
@@ -551,7 +580,10 @@ bin/rails test
 - Added `loco_model_records` view helper — renders a `<script type="application/json" data-model="...">` snapshot stamped with `data-as-of`, so a client can replay the notifications the snapshot predates. **Requires loco-js >= 7.0**
 - Added `c.log_level` config option (default `:info`)
 - `:subject` now accepts `[Class, id]` tuple — avoids `Klass.new(id: x)` allocation when only metadata is needed
-- Added `Loco::Permissions::Controller` and `Loco::Permissions::Connection` mixins. Both consume `c.resources = ->(ctx) { [...] }` config (declared once, used in both contexts). Connection mixin auto-runs `identified_by :loco_permissions` and assigns `[SecureRandom.uuid, *identifiers]` (`"user:1"`) before `connect`, so a pong never loads a record. Older manual `loco_permissions` definitions, records included, still work; mixins are opt-in for cleaner setup
+- Added `Loco::Permissions::Controller` and `Loco::Permissions::Connection` mixins. Both consume `c.resources = ->(ctx) { [...] }` config (declared once, used in both contexts). Connection mixin auto-runs `identified_by :loco_permissions` and assigns `[SecureRandom.uuid, *identifiers]` (`"user:1"`) before `connect`, so a pong never loads a record
+- **Breaking:** a connection's `loco_permissions` holds identifiers, not records: `[SecureRandom.uuid, "user:1", "admin:2"]`.
+  Include `Loco::Permissions::Connection`, or build that array yourself — an older manual definition assigning records (`[SecureRandom.uuid, current_user]`) no longer works.
+  `NotificationCenter.call` still gets records, loaded for each message
 - New format: `Loco.emit(payload, to: recipients, ws_only: true, subject: target)`
 - **Breaking:** one wire format for every notification — persisted or `ws_only`, over WebSocket or polling:
   `{ loco: { idempotency_key:, synced_at: }, type:, payload:, obj_class:, obj_id: }`.

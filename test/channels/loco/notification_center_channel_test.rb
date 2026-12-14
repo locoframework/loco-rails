@@ -11,7 +11,7 @@ module Loco
     test 'a ping carries the sync point, OVERLAP behind now' do
       freeze_time
       uuid = SecureRandom.uuid
-      stub_connection(loco_permissions: [uuid, users(:zbig)])
+      stub_connection(loco_permissions: [uuid, WsConnectionIdentifier.(users(:zbig))])
       subscribe
 
       assert_broadcast_on(NotificationCenterChannel.broadcasting_for(uuid),
@@ -20,18 +20,17 @@ module Loco
       end
     end
 
-    # the mixin identifies signed-in resources by strings ("user:1"), a manual `loco_permissions` may hold records
-    describe 'a message from the client' do
-      [-> { "user:#{users(:zbig).id}" }, -> { users(:zbig) }].each_with_index do |resource, i|
-        it "reaches NotificationCenter with the signed-in records (form #{i})" do
-          uuid = SecureRandom.uuid
-          stub_connection(loco_permissions: [uuid, instance_exec(&resource)])
-          subscribe
-          expect(NotificationCenter).to receive(:call).with({ string: uuid, user: users(:zbig) }, { 'type' => 'PING' })
+    # Loco::Permissions::Connection identifies signed-in resources by strings ("user:1")
+    it 'hands NotificationCenter the signed-in records, indexed by type' do
+      uuid = SecureRandom.uuid
+      user = users(:zbig)
+      admin = admin_support_members(:one)
+      stub_connection(loco_permissions: [uuid, WsConnectionIdentifier.(user), nil, WsConnectionIdentifier.(admin)])
+      subscribe
+      expect(NotificationCenter).to receive(:call)
+        .with({ string: uuid, user:, 'admin/support_member': admin }, { 'type' => 'PING' })
 
-          subscription.perform_action('type' => 'PING')
-        end
-      end
+      subscription.perform_action('type' => 'PING')
     end
 
     it 'answers a pong without loading the signed-in records, even gone ones' do
@@ -48,7 +47,7 @@ module Loco
     describe 'on a channel instance that did not run #subscribed' do
       before do
         @uuid = SecureRandom.uuid
-        stub_connection(loco_permissions: [@uuid, users(:zbig)])
+        stub_connection(loco_permissions: [@uuid, WsConnectionIdentifier.(users(:zbig))])
         subscribe
         @fresh = NotificationCenterChannel.new(connection, subscription.identifier)
       end

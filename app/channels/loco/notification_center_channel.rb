@@ -17,32 +17,35 @@ module Loco
     def receive(payload)
       if payload.dig('loco', 'pong')
         WsConnectionManager.update(uuid) if resource_ids.any?
-        # the same stream as notifications, so every one broadcast before is already delivered:
-        # an idle client keeps its sync point fresh and isn't mistaken for one offline past retention
         broadcast_to(uuid, loco: { ping: true, synced_at: Notification::Presenter.synced_at(Time.current) })
       end
       return if payload.keys == ['loco']
 
-      notify(PermissionsPresenter.indexed([uuid, *resources]), payload)
+      notify(payload)
     end
 
     private
 
     def uuid
-      PermissionsPresenter.signed_in(loco_permissions).first
+      loco_permissions.first
     end
 
-    # the mixin stores identifiers ("user:1"), a manual `loco_permissions` may hold records
+    # identifiers ("user:1"), as Loco::Permissions::Connection stores them
     def resource_ids
-      loco_permissions.compact.drop(1).map { WsConnectionIdentifier.(_1) }
+      loco_permissions.drop(1).compact
     end
 
     # loaded only for a message the app handles, never for a pong; a record that's gone is left out
     def resources
-      loco_permissions.compact.drop(1).filter_map { _1.is_a?(String) ? WsConnectionIdentifier.locate(_1) : _1 }
+      resource_ids.filter_map { WsConnectionIdentifier.locate(_1) }
     end
 
-    def notify(permissions, payload)
+    # what NotificationCenter gets: { string: uuid, user: <User>, 'admin/support_member': <Admin::SupportMember> }
+    def permissions
+      [uuid, *resources].index_by { _1.class.name.underscore.to_sym }
+    end
+
+    def notify(payload)
       if NotificationCenter.respond_to?(:call)
         NotificationCenter.call(permissions, payload)
       else
