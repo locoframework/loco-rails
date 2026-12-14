@@ -537,15 +537,19 @@ bin/rails server -b 127.0.0.1
 ## The dummy app on AnyCable
 
 Install [anycable-go](https://docs.anycable.io/anycable-go/getting_started) (`brew install anycable-go`).
-`ANYCABLE=1` switches the app to AnyCable; anycable-go calls it over HTTP RPC and listens for broadcasts on port 8090:
+`ANYCABLE=1` switches the app to AnyCable; anycable-go calls it over HTTP RPC and listens for broadcasts on port 8090.
+Run each in its own terminal:
 
 ```bash
 cd test/dummy && ANYCABLE=1 bin/rails server -b 127.0.0.1
+```
+
+```bash
 anycable-go --host=127.0.0.1 --rpc_host=http://127.0.0.1:3000/_anycable \
   --broadcast_adapter=http --http_broadcast_port=8090
 ```
 
-Open `http://127.0.0.1:3000`, not `localhost`: the WebSocket goes to `127.0.0.1:8080`, and the session cookie only travels to the host the page came from.
+Open `http://127.0.0.1:3000`, not `localhost` or a puma-dev domain: the WebSocket goes to `127.0.0.1:8080`, and the session cookie only travels to the host the page came from.
 
 # 📈 Changelog
 
