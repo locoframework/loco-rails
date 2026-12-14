@@ -35,14 +35,11 @@ module Loco
       loco_permissions.drop(1).compact
     end
 
-    # loaded only for a message the app handles, never for a pong; a record that's gone is left out
-    def resources
-      resource_ids.filter_map { WsConnectionIdentifier.locate(_1) }
-    end
-
-    # what NotificationCenter gets: { string: uuid, user: <User>, 'admin/support_member': <Admin::SupportMember> }
+    # what NotificationCenter gets: { string: uuid, user: <User>, 'admin/support_member': <Admin::SupportMember> };
+    # records are loaded only for a message the app handles, never for a pong; a record that's gone is left out
     def permissions
-      [uuid, *resources].index_by { _1.class.name.underscore.to_sym }
+      records = resource_ids.filter_map { WsConnectionIdentifier.locate(_1) }
+      [uuid, *records].index_by { _1.class.name.underscore.to_sym }
     end
 
     def notify(payload)
