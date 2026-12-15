@@ -1,36 +1,30 @@
 # frozen_string_literal: true
 
 module Loco
-  class NotificationCenterController < ApplicationController
+  class NotificationCenterController < ::ApplicationController
     def index
-      if Loco::Config.silence_logger
-        logger.silence { fetch_notifications }
+      if valid_sync_params?
+        logger.silence(Loco::Config.log_level) do
+          render json: Notification::Fetch.(synced_at: params[:synced_at],
+                                            permissions: (loco_permissions if defined?(loco_permissions)),
+                                            recipient_token: params[:token])
+        end
       else
-        fetch_notifications
+        head :bad_request
       end
-    end
-
-    def sync_time
-      render json: { sync_time: Time.current.iso8601(6) }
     end
 
     private
 
-    def fetch_notifications
-      if params[:synced_at].blank?
-        render json: [[], Time.current.iso8601(6)]
-        return
-      end
-      fetcher = Notification::Fetcher.new({ synced_at: params[:synced_at],
-                                            permissions:,
-                                            recipient_token: params[:token] })
-      render json: [fetcher.formatted_notifications, fetcher.next_sync_time.iso8601(6)]
-    end
-
-    def permissions
-      return [] unless defined?(loco_permissions)
-
-      loco_permissions
+    # both params reach Time.zone.parse and a token lookup, so an array/hash, an out-of-range date
+    # ("2026") or a NUL byte would raise a 500; an unparseable string ("null") still means "no sync point"
+    def valid_sync_params?
+      synced_at, token = params.values_at(:synced_at, :token)
+      scalars = [synced_at, token].all? { _1.nil? || (_1.is_a?(String) && _1.exclude?("\0")) }
+      Time.zone.parse(synced_at.to_s) if scalars
+      scalars
+    rescue ArgumentError
+      false
     end
   end
 end

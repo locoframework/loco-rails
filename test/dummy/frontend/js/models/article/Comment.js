@@ -1,21 +1,27 @@
-import { Models } from "loco-js";
+import LocoReactive from "models/LocoReactive";
+import AdminComment from "components/admin/Comment";
+import MainComment from "components/main/Comment";
+import NoComments from "components/shared/NoComments";
+import UserComment from "components/user/Comment";
+import UserCommentAdmin from "components/user/CommentAdmin";
 
-class Comment extends Models.Base {
-  static identity = "Article.Comment";
+export default class Comment extends LocoReactive {
+  static name = "Article.Comment";
+
+  static components = [
+    AdminComment,
+    MainComment,
+    NoComments,
+    UserComment,
+    UserCommentAdmin,
+  ];
 
   static remoteName = "Comment";
 
   static resources = {
     url: "/user/articles/:articleId/comments",
-    paginate: { per: 10 },
-    main: {
-      url: "/articles/:articleId/comments",
-      paginate: { per: 5, param: "page-num" },
-    },
-    admin: {
-      url: "/admin/articles/:articleId/comments",
-      paginate: { per: 5 },
-    },
+    main: { url: "/articles/:articleId/comments" },
+    admin: { url: "/admin/articles/:articleId/comments" },
   };
 
   static attributes = {
@@ -59,10 +65,4 @@ class Comment extends Models.Base {
       type: "Boolean",
     },
   };
-
-  constructor(data) {
-    super(data);
-  }
 }
-
-export default Comment;

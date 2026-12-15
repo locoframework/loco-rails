@@ -1,9 +1,8 @@
+import Base from "controllers/Base";
 import renderUserRegistrationForm from "views/main/users/UserRegistrationForm";
 
-class Users {
+export default class Users extends Base {
   new() {
-    renderUserRegistrationForm();
+    this.unsubscribe = renderUserRegistrationForm();
   }
 }
-
-export default Users;

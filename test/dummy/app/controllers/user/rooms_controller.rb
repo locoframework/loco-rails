@@ -2,16 +2,14 @@
 
 class User
   class RoomsController < UserController
-    RoomWithHub = Struct.new(:room, :hub)
-
-    before_action :find_room, only: %i[show join leave destroy]
-    before_action :find_hub, only: %i[join leave destroy]
-
     def index
-      @rooms = Room.paginate page: params[:page], per_page: 10
-      @rooms_with_hub = @rooms.map do |room|
-        RoomWithHub.new(room, HubFinder.new(room).find)
-      end
+      res = Query.new(current_user).rooms.all(page: params[:page])
+      @rooms, @rooms_with_hub = res.values_at(:rooms, :rooms_with_hub)
+    end
+
+    def show
+      res = Query.new(current_user).rooms.find(params.expect(:id))
+      @room, @messages = res.values_at(:room, :messages)
     end
 
     def new
@@ -19,63 +17,38 @@ class User
     end
 
     def create
-      @room = Room.new params_room
-      if @room.save
-        emit @room, :created, payload: { room: { id: @room.id, name: @room.name } }
-        redirect_to user_rooms_path, notice: 'Room has been created'
+      res = perform(action: Room::Create, payload: { room: params_room })
+      if res.ok
+        redirect_to user_rooms_path, notice: t('flash.room_created')
       else
-        render :new
+        @room = res.val[:room]
+        render :new, status: :unprocessable_content
       end
     end
 
-    def show
-      render
-    end
-
     def join
-      @hub.add_member current_user
-      emit @room, :member_joined, payload: {
-        room_id: @room.id,
-        member: {
-          id: current_user.id,
-          username: current_user.username
-        }
-      }
-      redirect_to user_room_url(@room)
+      res = perform(action: Room::Join, payload: { id: params[:id] }, opts: user_opts)
+      redirect_to user_room_url(res.val[:room])
     end
 
     def leave
-      @hub.del_member current_user
-      emit @room, :member_left, payload: {
-        room_id: @room.id,
-        member: { id: current_user.id }
-      }
+      perform(action: Room::Leave, payload: { id: params[:id] }, opts: user_opts)
       redirect_to user_rooms_path
     end
 
     def destroy
-      if @hub.raw_members.any?
-        redirect_to user_rooms_path, alert: 'Only empty room can be deleted'
-        return
+      res = perform(action: Room::Destroy, payload: { id: params[:id] })
+      if res.ok
+        redirect_to user_rooms_path, notice: t('flash.room_deleted')
+      else
+        redirect_to user_rooms_path, alert: t('flash.room_not_empty')
       end
-      del_hub @hub
-      @room.destroy
-      emit @room, :destroyed, payload: { room_id: @room.id }
-      redirect_to user_rooms_path, notice: 'Room has been deleted'
     end
 
-    protected
+    private
 
     def params_room
-      params.require(:room).permit :name
-    end
-
-    def find_room
-      @room = Room.find params[:id]
-    end
-
-    def find_hub
-      @hub = HubFinder.new(@room).find
+      params.expect(room: [:name])
     end
   end
 end

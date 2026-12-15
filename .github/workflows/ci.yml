@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [master, '7']
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rubocop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+
+      - run: bundle exec rubocop --parallel
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      # No bundler-cache: the audit reads Gemfile.lock as a file and needs no gems.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+
+      # Deliberately not in the Gemfile - only CI needs it, and it would otherwise
+      # drag its own dependencies into Gemfile.lock, the very file it audits.
+      - run: gem install bundler-audit --no-document
+
+      # --update pulls a fresh ruby-advisory-db; never cache it.
+      - name: Audit Gemfile.lock against ruby-advisory-db
+        run: bundler-audit check --update
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # Only 4.0 is exercised; add versions here to widen coverage.
+        ruby: ['4.0']
+
+    services:
+      # config/initializers/loco.rb hardcodes 127.0.0.1:6380, matching docker-compose.yml.
+      redis:
+        image: redis:6.0
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      RAILS_ENV: test
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      # Chrome ships with the runner image; Selenium Manager resolves the matching driver.
+      - name: Report browser version
+        run: google-chrome --version
+
+      - name: Prepare test database
+        run: bin/rails db:test:prepare
+
+      - name: Run tests
+        run: bundle exec rake test
+
+      - name: Upload test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log-ruby-${{ matrix.ruby }}
+          path: test/dummy/log/test.log
+          if-no-files-found: ignore

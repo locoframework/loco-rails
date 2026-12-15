@@ -1,7 +1,11 @@
-import { Models } from "loco-js";
+import LocoReactive from "models/LocoReactive";
+import AdminUser from "components/admin/User";
+import AdminUserShow from "components/admin/UserShow";
 
-class User extends Models.Base {
-  static identity = "User";
+export default class User extends LocoReactive {
+  static name = "User";
+
+  static components = [AdminUser, AdminUserShow];
 
   static resources = {
     url: "/users",
@@ -9,8 +13,6 @@ class User extends Models.Base {
       url: "/admin/users",
     },
   };
-
-  static paginate = { per: 10 };
 
   static attributes = {
     email: {
@@ -44,10 +46,4 @@ class User extends Models.Base {
       remoteName: "updated_at",
     },
   };
-
-  constructor(data) {
-    super(data);
-  }
 }
-
-export default User;

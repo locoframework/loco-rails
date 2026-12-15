@@ -3,38 +3,54 @@
 module Loco
   class NotificationCenterChannel < ApplicationCable::Channel
     def subscribed
-      return unless loco_permissions.is_a?(Array)
+      return unless loco_permissions.is_a?(Array) && uuid.is_a?(String)
 
-      @uuid, *signed_in_resources = PermissionsPresenter.signed_in(loco_permissions)
-      return unless @uuid.is_a?(String)
-
-      stream_from("loco:notification_center:#{@uuid}")
-      broadcast_to(@uuid, loco: { uuid: @uuid })
-      signed_in_resources.each { |resource| WsConnectionManager.new(resource).add(@uuid) }
+      stream_from("loco:notification_center:#{uuid}")
+      transmit({ loco: { uuid: } }) # a broadcast can beat the stream subscription (AnyCable drops it)
+      resource_ids.each { WsConnectionManager.add(_1, uuid) }
     end
 
     def unsubscribed
-      PermissionsPresenter.signed_in(loco_permissions, except: :uuid).each do |resource|
-        WsConnectionManager.new(resource).del(@uuid)
-      end
+      resource_ids.each { WsConnectionManager.del(_1, uuid) }
     end
 
     def receive(payload)
       if payload.dig('loco', 'pong')
-        update_connections
-        broadcast_to(@uuid, loco: { ping: true })
+        WsConnectionManager.update(uuid) if resource_ids.any?
+        broadcast_to(uuid, loco: { ping: true, synced_at: Notification::Presenter.synced_at(Time.current) })
       end
       return if payload.keys == ['loco']
 
-      indexed_permissions = PermissionsPresenter.indexed(loco_permissions)
-      NotificationCenter.new.received_message(indexed_permissions, payload)
+      notify(payload)
     end
 
-    protected
+    private
 
-    def update_connections
-      PermissionsPresenter.indexed(loco_permissions, except: :uuid).each_value do |resource|
-        WsConnectionManager.new(resource).update(@uuid)
+    def uuid
+      loco_permissions.first
+    end
+
+    # identifiers ("user:1"), as Loco::Permissions::Connection stores them
+    def resource_ids
+      loco_permissions.drop(1).compact
+    end
+
+    # what NotificationCenter gets: { string: uuid, user: <User>, 'admin/support_member': <Admin::SupportMember> };
+    # records are loaded only for a message the app handles, never for a pong; a record that's gone is left out
+    def permissions
+      records = resource_ids.filter_map { WsConnectionIdentifier.locate(_1) }
+      [uuid, *records].index_by { _1.class.name.underscore.to_sym }
+    end
+
+    def notify(payload)
+      if NotificationCenter.respond_to?(:call)
+        NotificationCenter.call(permissions, payload)
+      else
+        DEPRECATOR.warn(
+          '`NotificationCenter#received_message` is deprecated. ' \
+          'Define `NotificationCenter.call(permissions, payload)` instead.'
+        )
+        NotificationCenter.new.received_message(permissions, payload)
       end
     end
   end

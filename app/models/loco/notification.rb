@@ -2,37 +2,43 @@
 
 module Loco
   class Notification < ApplicationRecord
-    FOR_OBJ_SQL_TMPL = 'recipient_class = ? AND recipient_id = ?'
-    FOR_CLASS_SQL_TMPL = 'recipient_class = ? AND recipient_id IS NULL'
-
-    attr_reader :obj
-
-    serialize :data, coder: JSON if ActiveRecord::Base.connection.adapter_name != 'PostgreSQL'
-
-    validates :obj_class, presence: true
-    validates :event, presence: true
-
-    before_validation :prepare
-
-    class << self
-      def table_name_prefix
-        'loco_'
-      end
+    def self.table_name_prefix
+      'loco_'
     end
 
-    def obj=(val)
-      if val.instance_of? Class
-        self.obj_class = val.to_s
+    # index: index_loco_notifications_on_idempotency_key_and_recipient_class
+    scope :queued, lambda { |idempotency_key:, recipient_class:|
+      where(idempotency_key:, recipient_class:, recipient_id: nil, recipient_token: nil)
+    }
+
+    scope :updated_after, ->(time) { where('updated_at > ?', time) }
+
+    scope :to_all, -> { where(recipient_class: nil, recipient_id: nil, recipient_token: nil) }
+
+    scope :to_resource, lambda { |resource|
+      if resource.instance_of?(Class)
+        where(recipient_class: resource.to_s, recipient_id: nil)
       else
-        self.obj_class = val.class.name
-        self.obj_id = val.id
-        @obj = val
+        where(recipient_class: resource.class.name, recipient_id: [resource.id, nil])
       end
+    }
+
+    scope :to_token, ->(token) { where(recipient_token: token) }
+
+    def obj=(val)
+      return if val.nil?
+
+      klass, id = case val
+                  when Class then [val, nil]
+                  when Array then val
+                  else [val.class, val.id]
+                  end
+      self.obj_class = klass.to_s
+      self.obj_id = id
     end
 
     def recipient=(val)
-      return if val.nil?
-      return if val == :all
+      return if val.nil? || val == :all
 
       if val.is_a?(String)
         self.recipient_token = val
@@ -54,10 +60,6 @@ module Loco
       end
     end
 
-    def compact
-      [obj_class, obj_id, event, data]
-    end
-
     private
 
     def regular_recipient?
@@ -70,33 +72,6 @@ module Loco
       else
         recipient_class.constantize.find(recipient_id)
       end
-    end
-
-    def prepare
-      set_event
-      set_data
-    end
-
-    def set_event
-      return if event.present?
-      return if obj.instance_of?(Class)
-
-      self.event = if obj.new_record?
-                     'creating'
-                   else
-                     event_for_persisted_obj
-                   end
-    end
-
-    def event_for_persisted_obj
-      obj.created_at == obj.updated_at ? 'created' : 'updated'
-    end
-
-    def set_data
-      self.data ||= {}
-      return if obj.nil?
-
-      self.data = data.merge(id: obj.id)
     end
   end
 end

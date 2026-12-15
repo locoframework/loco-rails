@@ -11,10 +11,20 @@
     </tr>
   </thead>
 
-  <tbody id='article_list'>
+  <tbody id='article_list' data-container-component="user-article">
   </tbody>
 </table>
 
 <br>
 
 <%= link_to 'New Article', new_user_article_path %>
+
+<%= loco_model_records "Article", @articles.map { |a|
+    {
+      id:             a.id,
+      title:          a.title,
+      text:           a.text,
+      comments_count: a.comments.count,
+      published_at:   a.published_at
+    }
+  } %>

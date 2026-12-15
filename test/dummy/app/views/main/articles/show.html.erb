@@ -1,16 +1,11 @@
-<article>
-  <h1 id='title'></h1>
-  <p><i>
-    <span id='author'></span> wrote this on
-    <span id='pub_date'></span> /
-    <a id='comments_count' href='#comments'></a>
-  </i></p>
-  <section id='text'></section>
-</article>
+<div data-container-component="main-article-full"></div>
 
 <h3>Comments</h3>
 
-<section id='comments' class='bottom_space'></section>
+<section id='comments' class='bottom-space'>
+  <p data-component="no-comments"></p>
+  <div data-container-component="main-comment"></div>
+</section>
 
 <%= form_for [Article.new(id: 0), Comment.new] do |f| %>
   <div class="field" data-attr="author">
@@ -32,3 +27,18 @@
 <p>
   <%= link_to "Go back", root_url %>
 </p>
+
+<%= loco_model_records "Article", [{
+    id: @article.id,
+    title: @article.title,
+    text: @article.text,
+    author: @article.user&.username,
+    published_at: @article.published_at,
+    comments_count: @article.comments.count
+  }] %>
+
+<%= loco_model_records "Article.Comment", @article.comments.map { |c|
+    { id: c.id, article_id: c.article_id, author: c.author, text: c.text,
+      created_at: c.created_at, approved: c.approved, emotion: c.emotion,
+      pinned: c.pinned, admin_rate: c.admin_rate }
+  } %>
